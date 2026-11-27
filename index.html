@@ -1,0 +1,1343 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7f1e8">
+  <meta name="description" content="Простой личный дневник измерений давления и пульса. Записи хранятся в браузере на устройстве.">
+  <title>Мой дневник давления</title>
+
+  <style>
+    :root {
+      --background: #f7f1e8;
+      --card: #fffdf9;
+      --text: #40372f;
+      --muted: #8b7e70;
+      --accent: #a87855;
+      --accent-dark: #81563a;
+      --accent-light: #f0e3d5;
+      --border: #eadfd2;
+      --danger: #a44c44;
+      --systolic: #bd755c;
+      --diastolic: #778b6c;
+      --pulse: #8b72a5;
+      --shadow: 0 12px 32px rgba(91, 65, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 28px 14px;
+      background:
+        radial-gradient(circle at top left, #fffaf1 0, transparent 34rem),
+        var(--background);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    button, input, select, textarea { font: inherit; }
+
+    .app {
+      width: min(100%, 760px);
+      margin: 0 auto;
+    }
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .logo {
+      display: grid;
+      width: 54px;
+      height: 54px;
+      flex: 0 0 auto;
+      place-items: center;
+      border-radius: 18px;
+      background: var(--accent-light);
+      color: var(--accent-dark);
+      font-size: 30px;
+    }
+
+    .eyebrow {
+      margin: 0 0 3px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(26px, 6vw, 34px);
+      line-height: 1.1;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 19px;
+    }
+
+    .intro, .card {
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+    }
+
+    .intro {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding: 14px 16px;
+      color: var(--muted);
+      box-shadow: none;
+    }
+
+    .intro p { margin: 0; font-size: 14px; }
+    .intro-icon { color: var(--accent); font-size: 23px; }
+
+    .card { margin-bottom: 16px; padding: 20px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 13px;
+    }
+
+    .field {
+      display: grid;
+      align-content: start;
+      gap: 6px;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .field.full { grid-column: 1 / -1; }
+
+    .field input, .field select, .field textarea {
+      width: 100%;
+      min-width: 0;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      outline: none;
+      background: #fffefa;
+      color: var(--text);
+    }
+
+    .field textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+    .voice-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 8px; }
+    .voice-status { color: var(--muted); font-size: 12px; font-weight: 500; }
+    .voice-button.recording { background: #f7e6e1; border-color: #d99a88; color: #9b4937; }
+
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(168, 120, 85, .15);
+    }
+
+    .input-with-unit { position: relative; }
+    .input-with-unit input { padding-right: 76px; }
+
+    .input-with-unit > span {
+      position: absolute;
+      top: 50%;
+      right: 9px;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 500;
+      pointer-events: none;
+    }
+
+    .primary-button, .tool-button, .delete-button {
+      min-height: 42px;
+      padding: 10px 13px;
+      border: 0;
+      border-radius: 11px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .primary-button {
+      grid-column: 1 / -1;
+      background: var(--accent);
+      color: white;
+    }
+
+    .primary-button:hover { background: var(--accent-dark); }
+    .secondary-button {
+      min-height: 42px; padding: 10px 13px; border: 1px solid var(--border);
+      border-radius: 11px; background: #fffefa; color: var(--accent-dark);
+      cursor: pointer; font-weight: 700;
+    }
+    .form-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+    .form-actions .primary-button { flex: 1 1 190px; }
+    .form-actions .secondary-button { flex: 0 1 auto; }
+    .success-message { grid-column: 1 / -1; min-height: 18px; margin: 0; color: #58734f; font-size: 13px; }
+    .latest-card { border: 1px solid var(--border); border-radius: 16px; padding: 15px; background: #fffefa; }
+    .latest-label { margin: 0 0 7px; color: var(--muted); font-size: 11px; font-weight: 750; letter-spacing: .06em; }
+    .latest-main { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .latest-pressure { font-size: clamp(25px, 6vw, 32px); font-weight: 800; letter-spacing: -.03em; }
+    .latest-meta { color: var(--muted); font-size: 12px; }
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 0; }
+    .stat { padding: 10px; border-radius: 12px; background: #f7f1e8; }
+    .stat strong { display: block; font-size: 17px; }
+    .stat span { color: var(--muted); font-size: 11px; }
+    .daypart-legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0 4px; color: var(--muted); font-size: 12px; }
+    .daypart-key { display: inline-flex; align-items: center; gap: 5px; }
+    .daypart-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .daypart-compare { grid-column: 1 / -1; padding: 12px; border-radius: 12px; background: #f7f1e8; }
+    .daypart-compare h4 { margin: 0 0 8px; font-size: 14px; }
+    .daypart-compare p { margin: 5px 0; font-size: 13px; line-height: 1.45; }
+    .daypart-compare small { display: block; margin-top: 8px; color: var(--muted); line-height: 1.4; }
+
+    .measurement-actions { display: flex; flex-direction: column; gap: 6px; }
+    .edit-button { min-height: 32px; padding: 6px 9px; border: 0; border-radius: 9px; background: var(--accent-light); color: var(--accent-dark); cursor: pointer; font-size: 12px; font-weight: 700; }
+    .toast { position: sticky; bottom: 10px; z-index: 5; display: none; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 13px; background: #fffdf9; box-shadow: var(--shadow); font-size: 13px; }
+    .toast.visible { display: flex; }
+    .toast button { border: 0; background: transparent; color: var(--accent-dark); font-weight: 800; cursor: pointer; }
+    .filter-hint { margin: -5px 0 12px; color: var(--muted); font-size: 11px; }
+    .field input, .field select, .field textarea { min-height: 46px; font-size: 16px; }
+    .field textarea { min-height: 82px; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 3px solid rgba(168,120,85,.35); outline-offset: 2px;
+    }
+
+    .form-error {
+      grid-column: 1 / -1;
+      margin: 0;
+      color: var(--danger);
+      font-size: 13px;
+    }
+
+    .form-error:empty { display: none; }
+
+    .section-heading, .history-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .section-heading h2, .history-heading h2 { margin: 0; }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+
+    .filter-field {
+      display: grid;
+      gap: 4px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 650;
+    }
+
+    .filter-field select, .filter-field input {
+      max-width: 150px;
+      padding: 8px 9px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: #fffefa;
+      color: var(--text);
+    }
+
+    .chart-card {
+      min-width: 0;
+      overflow: hidden;
+      margin-top: 12px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      background: #fffefa;
+    }
+
+    .chart-title {
+      margin: 0 0 8px;
+      font-size: 14px;
+    }
+
+    .chart-svg {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      height: auto;
+    }
+    .chart-svg text { fill: var(--muted); font: 11px system-ui, sans-serif; }
+    .chart-svg .grid-line { stroke: #eee5da; stroke-width: 1; }
+    .chart-svg .data-line { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .chart-svg .point { stroke: #fffdf9; stroke-width: 2; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 5px 3px 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-dot { width: 9px; height: 9px; border-radius: 50%; }
+
+    .chart-empty {
+      padding: 18px 10px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 13px;
+    }
+
+    .tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 15px 0 0;
+    }
+
+    .tool-button {
+      background: var(--accent-light);
+      color: var(--accent-dark);
+    }
+
+    .tool-button:hover { background: #e8d7c5; }
+
+    .record-count {
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--accent-light);
+      color: var(--accent-dark);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .history-list { display: grid; gap: 10px; }
+
+    .measurement {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      background: var(--card);
+    }
+
+    .measurement-values {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .pressure-value { font-size: 20px; font-weight: 750; }
+    .measurement-detail { color: var(--muted); font-size: 13px; }
+    .measurement-date { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; }
+    .measurement-note { margin: 8px 0 0; color: var(--text); font-size: 13px; white-space: pre-wrap; }
+
+    .delete-button {
+      flex: 0 0 auto;
+      min-height: auto;
+      padding: 7px 9px;
+      background: #f7ece8;
+      color: var(--danger);
+      font-size: 12px;
+    }
+
+    .empty-state {
+      padding: 20px 14px;
+      border: 1px dashed #d8c8b8;
+      border-radius: 15px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 14px;
+    }
+
+    .disclaimer {
+      margin: 18px 4px 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    #import-file { display: none; }
+
+    @media (max-width: 520px) {
+      body { padding: 20px 11px; }
+      .card { padding: 16px 13px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .field.full, .primary-button, .form-error { grid-column: auto; }
+      .section-heading { align-items: flex-start; flex-direction: column; }
+      .measurement { gap: 8px; }
+      .measurement-values { gap: 6px; }
+      .tools > button { flex: 1 1 140px; }
+      .latest-main { align-items: flex-start; flex-direction: column; }
+      .stats-row { grid-template-columns: 1fr; }
+      .measurement-actions { flex-direction: row; }
+      .form-actions { flex-direction: column; }
+      .form-actions .secondary-button { width: 100%; }
+    }
+
+    @media print {
+      body { padding: 0; background: white; }
+      .app { width: 100%; }
+      .intro, #entry-card, .filters, .tools, .delete-button, .disclaimer { display: none !important; }
+      .card, .chart-card, .measurement { box-shadow: none; break-inside: avoid; }
+      .chart-svg { min-width: 0; }
+      .history-section { margin-top: 18px; }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <header class="app-header">
+      <div class="logo" aria-hidden="true">♡</div>
+      <div>
+        <p class="eyebrow">Личный дневник</p>
+        <h1>Давление</h1>
+      </div>
+    </header>
+
+    <section class="intro">
+      <span class="intro-icon" aria-hidden="true">☁</span>
+      <p>Записывайте измерения и просматривайте историю в удобном виде.</p>
+    </section>
+
+    <section class="card" id="entry-card">
+      <h2>Новое измерение</h2>
+
+      <form id="measurement-form" class="form-grid">
+        <label class="field">
+          <span>Верхнее давление</span>
+          <div class="input-with-unit">
+            <input id="systolic" type="number" min="1" max="999"
+                   inputmode="numeric" placeholder="120" required>
+            <span>мм рт. ст.</span>
+          </div>
+        </label>
+
+        <label class="field">
+          <span>Нижнее давление</span>
+          <div class="input-with-unit">
+            <input id="diastolic" type="number" min="1" max="999"
+                   inputmode="numeric" placeholder="80" required>
+            <span>мм рт. ст.</span>
+          </div>
+        </label>
+
+        <label class="field">
+          <span>Пульс</span>
+          <div class="input-with-unit">
+            <input id="pulse" type="number" min="1" max="999"
+                   inputmode="numeric" placeholder="70" required>
+            <span>уд/мин</span>
+          </div>
+        </label>
+
+        <label class="field">
+          <span>Дата и время</span>
+          <input id="measured-at" type="datetime-local" required>
+        </label>
+
+        <label class="field full">
+          <span>Заметка (необязательно)</span>
+          <textarea id="note" maxlength="500"
+                    placeholder="Например, как вы себя чувствовали"></textarea>
+          <div class="voice-tools">
+            <button class="secondary-button voice-button" id="voice-button" type="button">🎙️ Записать голосом</button>
+            <span class="voice-status" id="voice-status" aria-live="polite">Можно надиктовать самочувствие</span>
+          </div>
+        </label>
+
+        <p id="form-error" class="form-error" role="alert" aria-live="polite"></p>
+        <p id="form-success" class="success-message" role="status" aria-live="polite"></p>
+        <div class="form-actions">
+          <button class="primary-button" id="save-button" type="submit">Сохранить измерение</button>
+          <button class="secondary-button" id="cancel-edit-button" type="button" hidden>Отменить редактирование</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card" id="latest-card-section">
+      <div class="section-heading"><h2>Последнее измерение</h2></div>
+      <div id="latest-measurement" class="latest-card">
+        <p class="chart-empty">Пока нет сохранённых измерений.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-heading">
+        <h2>Графики и статистика</h2>
+      </div>
+
+      <div class="filters">
+        <label class="filter-field">
+          Период
+          <select id="period-filter">
+            <option value="7">Последние 7 дней</option>
+            <option value="30" selected>Последние 30 дней</option>
+            <option value="90">Последние 3 месяца</option>
+            <option value="180">Последние 6 месяцев</option>
+            <option value="365">Последние 12 месяцев</option>
+            <option value="all">За всё время</option>
+          </select>
+        </label>
+
+        <label class="filter-field">
+          С даты
+          <input id="date-from" type="date">
+        </label>
+
+        <label class="filter-field">
+          По дату
+          <input id="date-to" type="date">
+        </label>
+      </div>
+      <p class="filter-hint" id="filter-hint">Можно выбрать 7 дней, 30 дней, 3, 6 или 12 месяцев либо весь период. Также можно задать свои даты.</p>
+      <div id="period-stats" class="stats-row" aria-live="polite"></div>
+
+      <div class="chart-card">
+        <h3 class="chart-title">Давление</h3>
+        <div id="pressure-chart"></div>
+        <div class="legend">
+          <span class="legend-item"><i class="legend-dot" style="background:var(--systolic)"></i>Верхнее</span>
+          <span class="legend-item"><i class="legend-dot" style="background:var(--diastolic)"></i>Нижнее</span>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <h3 class="chart-title">Пульс</h3>
+        <div id="pulse-chart"></div>
+      </div>
+
+      <p class="filter-hint">Совет: периодически скачивайте резервную копию, особенно перед очисткой браузера или сменой телефона.</p>
+      <div class="tools">
+        <button class="tool-button" id="csv-button" type="button">Скачать CSV</button>
+        <button class="tool-button" id="pdf-button" type="button">Печать / PDF</button>
+        <button class="tool-button" id="backup-button" type="button">Скачать резервную копию</button>
+        <button class="tool-button" id="import-button" type="button">Импортировать копию</button>
+        <button class="tool-button" id="reset-button" type="button">Сбросить все данные</button>
+        <input id="import-file" type="file" accept=".json,application/json">
+      </div>
+    </section>
+
+    <section class="history-section">
+      <div class="history-heading">
+        <div>
+          <p class="eyebrow">Записи за выбранный период</p>
+          <h2>История</h2>
+        </div>
+        <span id="record-count" class="record-count">0 записей</span>
+      </div>
+
+      <div id="history-list" class="history-list"></div>
+    </section>
+
+    <div id="undo-toast" class="toast" role="status" aria-live="polite">
+      <span id="undo-message">Запись удалена.</span>
+      <button type="button" id="undo-delete-button">Отменить</button>
+    </div>
+
+    <footer class="disclaimer">
+      Записи хранятся только в этом браузере на вашем устройстве. Очистка данных браузера,
+      удаление приложения или смена устройства могут привести к потере записей — регулярно
+      скачивайте резервную копию. Данные не шифруются этим приложением.
+      Голосовой ввод зависит от поддержки браузером и может требовать подключения к интернету.
+      Приложение не ставит диагноз и не заменяет консультацию медицинского специалиста.
+      Экспортированные файлы содержат личную информацию о здоровье — храните и отправляйте их осторожно.
+    </footer>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "blood-pressure-tracker-v2";
+
+    const form = document.querySelector("#measurement-form");
+    const systolicInput = document.querySelector("#systolic");
+    const diastolicInput = document.querySelector("#diastolic");
+    const pulseInput = document.querySelector("#pulse");
+    const measuredAtInput = document.querySelector("#measured-at");
+    const noteInput = document.querySelector("#note");
+    const voiceButton = document.querySelector("#voice-button");
+    const voiceStatus = document.querySelector("#voice-status");
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let voiceRecognition = null;
+    const errorMessage = document.querySelector("#form-error");
+    const successMessage = document.querySelector("#form-success");
+    const saveButton = document.querySelector("#save-button");
+    const cancelEditButton = document.querySelector("#cancel-edit-button");
+    const latestMeasurement = document.querySelector("#latest-measurement");
+    const periodStats = document.querySelector("#period-stats");
+    const undoToast = document.querySelector("#undo-toast");
+    const undoMessage = document.querySelector("#undo-message");
+    let editingId = null;
+    let deletedMeasurement = null;
+    const historyList = document.querySelector("#history-list");
+    const recordCount = document.querySelector("#record-count");
+    const periodFilter = document.querySelector("#period-filter");
+    const dateFromInput = document.querySelector("#date-from");
+    const dateToInput = document.querySelector("#date-to");
+
+    if (!SpeechRecognition) {
+      voiceButton.disabled = true;
+      voiceButton.title = "Голосовой ввод не поддерживается этим браузером";
+      voiceStatus.textContent = "Голосовой ввод недоступен в этом браузере";
+    } else {
+      voiceRecognition = new SpeechRecognition();
+      voiceRecognition.lang = "ru-RU";
+      voiceRecognition.continuous = true;
+      voiceRecognition.interimResults = false;
+      voiceRecognition.onstart = () => {
+        voiceButton.textContent = "■ Остановить запись";
+        voiceButton.classList.add("recording");
+        voiceStatus.textContent = "Слушаю… Говорите спокойно";
+      };
+      voiceRecognition.onresult = event => {
+        let spoken = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) spoken += event.results[i][0].transcript;
+        }
+        if (spoken.trim()) {
+          noteInput.value = [noteInput.value.trim(), spoken.trim()].filter(Boolean).join(" ").slice(0, 500);
+        }
+      };
+      voiceRecognition.onerror = event => {
+        voiceStatus.textContent = event.error === "not-allowed"
+          ? "Разрешите доступ к микрофону в браузере"
+          : event.error === "no-speech" ? "Речь не распознана. Попробуйте ещё раз"
+          : "Не удалось распознать речь. Можно ввести заметку вручную";
+      };
+      voiceRecognition.onend = () => {
+        voiceButton.textContent = "🎙️ Записать голосом";
+        voiceButton.classList.remove("recording");
+        if (voiceStatus.textContent === "Слушаю… Говорите спокойно") voiceStatus.textContent = "Запись завершена";
+      };
+      voiceButton.addEventListener("click", () => {
+        if (voiceButton.classList.contains("recording")) {
+          voiceRecognition.stop();
+        } else {
+          voiceStatus.textContent = "Запрашиваю доступ к микрофону…";
+          try { voiceRecognition.start(); }
+          catch { voiceStatus.textContent = "Микрофон уже активен. Нажмите «Остановить запись»"; }
+        }
+      });
+    }
+
+    let storageReadFailed = false;
+    let measurements = loadMeasurements();
+
+    function loadMeasurements() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        const parsed = saved ? JSON.parse(saved) : [];
+        if (!Array.isArray(parsed)) throw new Error("Неверный формат данных");
+        return parsed.filter(isValidMeasurement);
+      } catch {
+        // Блокируем обычную запись поверх повреждённых данных. Разрешить
+        // перезапись можно только явным восстановлением из резервной копии.
+        storageReadFailed = true;
+        setTimeout(() => alert("Не удалось прочитать сохранённые записи. Обычное сохранение временно заблокировано, чтобы не затереть данные. Восстановите их из резервной копии через импорт с заменой."), 0);
+        return [];
+      }
+    }
+
+    function isValidMeasurement(item) {
+      if (!item || typeof item.id !== "string" || !item.id.trim()) return false;
+      const systolic = Number(item.systolic);
+      const diastolic = Number(item.diastolic);
+      const pulse = Number(item.pulse);
+      const timestamp = Date.parse(item.measuredAt);
+      return [systolic, diastolic, pulse].every(value => Number.isInteger(value) && value > 0 && value <= 999) &&
+        systolic > diastolic &&
+        typeof item.measuredAt === "string" && Number.isFinite(timestamp) &&
+        (item.note === undefined || (typeof item.note === "string" && item.note.length <= 500));
+    }
+
+    function saveMeasurements(allowRepair = false) {
+      if (storageReadFailed && !allowRepair) return false;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(measurements));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function localDateTimeValue(date = new Date()) {
+      const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+      return local.toISOString().slice(0, 16);
+    }
+
+    function localDateKey(date) {
+      const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+      return local.toISOString().slice(0, 10);
+    }
+
+    function formatDateTime(value) {
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return "Дата не указана";
+
+      return new Intl.DateTimeFormat("ru-RU", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      }).format(date);
+    }
+
+    function getFilteredMeasurements() {
+      let result = [...measurements];
+      const from = dateFromInput.value;
+      const to = dateToInput.value;
+
+      if (from && to && from > to) {
+        return [];
+      }
+
+      // При ручном выборе дат они имеют приоритет над готовым периодом.
+      if (from || to) {
+        if (from) result = result.filter(item => localDateKey(new Date(item.measuredAt)) >= from);
+        if (to) result = result.filter(item => localDateKey(new Date(item.measuredAt)) <= to);
+      } else if (periodFilter.value !== "all") {
+        const days = Number(periodFilter.value);
+        const cutoff = new Date();
+        cutoff.setDate(cutoff.getDate() - (days - 1));
+        cutoff.setHours(0, 0, 0, 0);
+        result = result.filter(item => new Date(item.measuredAt) >= cutoff);
+      }
+      return result.sort((a, b) => new Date(a.measuredAt) - new Date(b.measuredAt));
+    }
+
+    function updateCount(count) {
+      const form = new Intl.PluralRules("ru-RU").select(count);
+      const words = { one: "запись", few: "записи", many: "записей", other: "записей" };
+      recordCount.textContent = `${count} ${words[form]}`;
+    }
+
+    function createChart(container, series, data) {
+      container.replaceChildren();
+
+      if (!data.length) {
+        const empty = document.createElement("div");
+        empty.className = "chart-empty";
+        empty.textContent = "Нет измерений за выбранный период.";
+        container.append(empty);
+        return;
+      }
+
+      // Строим график по фактической ширине карточки, чтобы он помещался на телефоне.
+      const width = Math.max(280, Math.floor(container.getBoundingClientRect().width || 320));
+      const height = 205;
+      const left = 42, right = 12, top = 15, bottom = 33;
+      const plotWidth = width - left - right;
+      const plotHeight = height - top - bottom;
+
+      const values = data.flatMap(item => series.map(s => Number(item[s.key])));
+      let min = Math.min(...values);
+      let max = Math.max(...values);
+      const padding = Math.max(5, (max - min) * 0.15);
+      min = Math.max(0, Math.floor((min - padding) / 10) * 10);
+      max = Math.ceil((max + padding) / 10) * 10;
+      if (min === max) max = min + 10;
+
+      const x = index => data.length === 1
+        ? left + plotWidth / 2
+        : left + index * plotWidth / (data.length - 1);
+      const y = value => top + (max - value) / (max - min) * plotHeight;
+
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      svg.setAttribute("class", "chart-svg");
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", "График измерений");
+
+      for (let i = 0; i <= 4; i++) {
+        const value = max - (max - min) * i / 4;
+        const yy = y(value);
+        const line = document.createElementNS(svg.namespaceURI, "line");
+        line.setAttribute("x1", left);
+        line.setAttribute("x2", width - right);
+        line.setAttribute("y1", yy);
+        line.setAttribute("y2", yy);
+        line.setAttribute("class", "grid-line");
+        svg.append(line);
+
+        const label = document.createElementNS(svg.namespaceURI, "text");
+        label.setAttribute("x", left - 7);
+        label.setAttribute("y", yy + 4);
+        label.setAttribute("text-anchor", "end");
+        label.textContent = Math.round(value);
+        svg.append(label);
+      }
+
+      series.forEach(item => {
+        const points = data.map((record, index) => `${x(index)},${y(Number(record[item.key]))}`).join(" ");
+        const line = document.createElementNS(svg.namespaceURI, "polyline");
+        line.setAttribute("points", points);
+        line.setAttribute("class", "data-line");
+        line.setAttribute("stroke", item.color);
+        svg.append(line);
+
+        data.forEach((record, index) => {
+          const circle = document.createElementNS(svg.namespaceURI, "circle");
+          circle.setAttribute("cx", x(index));
+          circle.setAttribute("cy", y(Number(record[item.key])));
+          circle.setAttribute("r", "4");
+          circle.setAttribute("fill", item.color);
+          const hour = new Date(record.measuredAt).getHours();
+          const daypartColor = hour >= 5 && hour < 12 ? "#d18a45"
+            : hour >= 17 ? "#6687a8" : "#aaa39a";
+          // Inline style overrides the generic .point CSS rule, which otherwise
+          // forces every marker border to the same cream color.
+          circle.style.stroke = daypartColor;
+          circle.style.strokeWidth = "3.5px";
+          circle.setAttribute("class", "point");
+
+          const title = document.createElementNS(svg.namespaceURI, "title");
+          title.textContent = `${formatDateTime(record.measuredAt)} — ${item.label}: ${record[item.key]}`;
+          circle.append(title);
+          svg.append(circle);
+        });
+      });
+
+      // Разделяем длительный график по месяцам и подписываем месяцы.
+      const monthStarts = [];
+      let previousMonth = "";
+      data.forEach((record, index) => {
+        const date = new Date(record.measuredAt);
+        const monthKey = `${date.getFullYear()}-${date.getMonth()}`;
+        if (monthKey !== previousMonth) {
+          monthStarts.push(index);
+          previousMonth = monthKey;
+        }
+      });
+
+      let labelIndexes;
+      if (monthStarts.length > 1) {
+        const step = Math.max(1, Math.ceil(monthStarts.length / 6));
+        labelIndexes = monthStarts.filter((_, i) => i % step === 0);
+        const lastMonthIndex = monthStarts[monthStarts.length - 1];
+        if (!labelIndexes.includes(lastMonthIndex)) labelIndexes.push(lastMonthIndex);
+        monthStarts.slice(1).forEach(index => {
+          const marker = document.createElementNS(svg.namespaceURI, "line");
+          marker.setAttribute("x1", x(index));
+          marker.setAttribute("x2", x(index));
+          marker.setAttribute("y1", top);
+          marker.setAttribute("y2", height - bottom);
+          marker.setAttribute("stroke", "#e8ddd1");
+          marker.setAttribute("stroke-dasharray", "3 4");
+          marker.setAttribute("stroke-width", "1");
+          svg.insertBefore(marker, svg.firstChild);
+        });
+      } else {
+        labelIndexes = data.length <= 6
+          ? data.map((_, i) => i)
+          : [...new Set([0, Math.floor((data.length - 1) / 2), data.length - 1])];
+      }
+
+      labelIndexes.forEach(index => {
+        const label = document.createElementNS(svg.namespaceURI, "text");
+        label.setAttribute("x", x(index));
+        label.setAttribute("y", height - 8);
+        label.setAttribute("text-anchor", "middle");
+        const date = new Date(data[index].measuredAt);
+        label.textContent = monthStarts.length > 1
+          ? new Intl.DateTimeFormat("ru-RU", { month: "short", year: "2-digit" }).format(date)
+          : new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short" }).format(date);
+        svg.append(label);
+      });
+
+      const legend = document.createElement("div");
+      legend.className = "daypart-legend";
+      [
+        ["#d18a45", "Утро · 05:00–11:59"],
+        ["#6687a8", "Вечер · 17:00–23:59"],
+        ["#aaa39a", "Другое время"]
+      ].forEach(([color, labelText]) => {
+        const key = document.createElement("span");
+        key.className = "daypart-key";
+        const dot = document.createElement("i");
+        dot.className = "daypart-dot";
+        dot.style.background = color;
+        const label = document.createElement("span");
+        label.textContent = labelText;
+        key.append(dot, label);
+        legend.append(key);
+      });
+      container.append(legend, svg);
+    }
+
+    function renderCharts(data) {
+      createChart(
+        document.querySelector("#pressure-chart"),
+        [
+          { key: "systolic", label: "Верхнее давление", color: "#bd755c" },
+          { key: "diastolic", label: "Нижнее давление", color: "#778b6c" }
+        ],
+        data
+      );
+
+      createChart(
+        document.querySelector("#pulse-chart"),
+        [{ key: "pulse", label: "Пульс", color: "#8b72a5" }],
+        data
+      );
+    }
+
+    function renderHistory(data) {
+      historyList.replaceChildren();
+      updateCount(data.length);
+
+      if (!data.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = "За выбранный период записей нет.";
+        historyList.append(empty);
+        return;
+      }
+
+      [...data].reverse().forEach(measurement => {
+        const card = document.createElement("article");
+        card.className = "measurement";
+
+        const info = document.createElement("div");
+        const values = document.createElement("div");
+        values.className = "measurement-values";
+
+        const pressure = document.createElement("span");
+        pressure.className = "pressure-value";
+        pressure.textContent = `${measurement.systolic}/${measurement.diastolic}`;
+
+        const unit = document.createElement("span");
+        unit.className = "measurement-detail";
+        unit.textContent = "мм рт. ст.";
+
+        const pulse = document.createElement("span");
+        pulse.className = "measurement-detail";
+        pulse.textContent = `Пульс: ${measurement.pulse} уд/мин`;
+
+        const date = document.createElement("time");
+        date.className = "measurement-date";
+        date.dateTime = measurement.measuredAt;
+        date.textContent = formatDateTime(measurement.measuredAt);
+
+        values.append(pressure, unit, pulse);
+        info.append(values, date);
+
+        if (measurement.note) {
+          const note = document.createElement("p");
+          note.className = "measurement-note";
+          note.textContent = measurement.note;
+          info.append(note);
+        }
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "delete-button";
+        remove.textContent = "Удалить";
+        remove.setAttribute("aria-label", "Удалить это измерение");
+
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "edit-button";
+        edit.textContent = "Изменить";
+        edit.addEventListener("click", () => startEditing(measurement));
+
+        remove.addEventListener("click", () => {
+          deletedMeasurement = measurement;
+          measurements = measurements.filter(item => item.id !== measurement.id);
+          if (!saveMeasurements()) {
+            measurements.push(measurement);
+            deletedMeasurement = null;
+            alert("Не удалось сохранить изменения. Проверьте свободное место в браузере.");
+            return;
+          }
+          undoMessage.textContent = `Запись ${formatDateTime(measurement.measuredAt)} удалена.`;
+          undoToast.classList.add("visible");
+          render();
+        });
+
+        const actions = document.createElement("div");
+        actions.className = "measurement-actions";
+        actions.append(edit, remove);
+        card.append(info, actions);
+        historyList.append(card);
+      });
+    }
+
+    function renderLatest() {
+      latestMeasurement.replaceChildren();
+      const latest = [...measurements].sort((a, b) => new Date(b.measuredAt) - new Date(a.measuredAt))[0];
+      if (!latest) {
+        const empty = document.createElement("div");
+        empty.className = "chart-empty";
+        empty.textContent = "Пока нет сохранённых измерений. Добавьте первую запись выше.";
+        latestMeasurement.append(empty);
+        return;
+      }
+      const label = document.createElement("p");
+      label.className = "latest-label";
+      label.textContent = "ПОСЛЕДНЯЯ СОХРАНЁННАЯ ЗАПИСЬ";
+      const main = document.createElement("div");
+      main.className = "latest-main";
+      const pressure = document.createElement("strong");
+      pressure.className = "latest-pressure";
+      pressure.textContent = `${latest.systolic}/${latest.diastolic} мм рт. ст.`;
+      const meta = document.createElement("div");
+      meta.className = "latest-meta";
+      meta.textContent = `${formatDateTime(latest.measuredAt)} · Пульс ${latest.pulse} уд/мин`;
+      main.append(pressure, meta);
+      latestMeasurement.append(label, main);
+    }
+
+    function renderStats(data) {
+      periodStats.replaceChildren();
+      if (!data.length) return;
+      const average = key => Math.round(data.reduce((sum, item) => sum + Number(item[key]), 0) / data.length);
+      [
+        ["Измерений", data.length, "за выбранный период"],
+        ["Среднее давление", `${average("systolic")}/${average("diastolic")}`, "арифметическое среднее"],
+        ["Средний пульс", average("pulse"), "уд/мин"]
+      ].forEach(([title, value, note]) => {
+        const box = document.createElement("div");
+        box.className = "stat";
+        const strong = document.createElement("strong");
+        strong.textContent = value;
+        const label = document.createElement("span");
+        label.textContent = `${title} · ${note}`;
+        box.append(strong, label);
+        periodStats.append(box);
+      });
+
+      const morning = data.filter(item => {
+        const hour = new Date(item.measuredAt).getHours();
+        return hour >= 5 && hour < 12;
+      });
+      const evening = data.filter(item => new Date(item.measuredAt).getHours() >= 17);
+      const compare = document.createElement("section");
+      compare.className = "daypart-compare";
+      const heading = document.createElement("h4");
+      heading.textContent = "Сравнение утренних и вечерних измерений";
+      compare.append(heading);
+
+      const mean = (items, key) => items.length
+        ? Math.round(items.reduce((sum, item) => sum + Number(item[key]), 0) / items.length)
+        : null;
+      const deltaText = (morningValue, eveningValue, unit = "") => {
+        if (morningValue === null || eveningValue === null) return "недостаточно данных для сравнения";
+        const delta = eveningValue - morningValue;
+        return `${delta > 0 ? "+" : ""}${delta}${unit} вечером относительно утра`;
+      };
+
+      const groups = [
+        ["Верхнее давление", "systolic", " мм рт. ст."],
+        ["Нижнее давление", "diastolic", " мм рт. ст."],
+        ["Пульс", "pulse", " уд/мин"]
+      ];
+      const countLine = document.createElement("p");
+      countLine.textContent = `Утро: ${morning.length} измерений · Вечер: ${evening.length} измерений`;
+      compare.append(countLine);
+
+      groups.forEach(([label, key, unit]) => {
+        const morningValue = mean(morning, key);
+        const eveningValue = mean(evening, key);
+        const line = document.createElement("p");
+        line.textContent = `${label}: утро — ${morningValue === null ? "—" : morningValue}${morningValue === null ? "" : unit}; вечер — ${eveningValue === null ? "—" : eveningValue}${eveningValue === null ? "" : unit}. ${deltaText(morningValue, eveningValue, unit)}`;
+        compare.append(line);
+      });
+
+      const note = document.createElement("small");
+      note.textContent = "Для сравнения учитываются записи с 05:00 до 11:59 (утро) и с 17:00 до 23:59 (вечер). Остальные часы остаются на графике, но не входят в сравнение. Это описательная статистика, не медицинское заключение; выводы зависят от регулярности и условий измерений.";
+      compare.append(note);
+      periodStats.append(compare);
+    }
+
+    function startEditing(item) {
+      editingId = item.id;
+      systolicInput.value = item.systolic;
+      diastolicInput.value = item.diastolic;
+      pulseInput.value = item.pulse;
+      measuredAtInput.value = localDateTimeValue(new Date(item.measuredAt));
+      noteInput.value = item.note || "";
+      saveButton.textContent = "Сохранить изменения";
+      cancelEditButton.hidden = false;
+      successMessage.textContent = "";
+      errorMessage.textContent = "";
+      document.querySelector("#entry-card").scrollIntoView({ behavior: "smooth", block: "start" });
+      systolicInput.focus();
+    }
+
+    function cancelEditing() {
+      editingId = null;
+      form.reset();
+      measuredAtInput.value = localDateTimeValue();
+      saveButton.textContent = "Сохранить измерение";
+      cancelEditButton.hidden = true;
+      errorMessage.textContent = "";
+      successMessage.textContent = "";
+    }
+
+    cancelEditButton.addEventListener("click", cancelEditing);
+
+    document.querySelector("#undo-delete-button").addEventListener("click", () => {
+      if (!deletedMeasurement) return;
+      if (measurements.some(item => item.id === deletedMeasurement.id)) {
+        undoToast.classList.remove("visible");
+        deletedMeasurement = null;
+        return;
+      }
+      measurements.push(deletedMeasurement);
+      if (!saveMeasurements()) {
+        measurements = measurements.filter(item => item.id !== deletedMeasurement.id);
+        alert("Не удалось восстановить запись.");
+        return;
+      }
+      deletedMeasurement = null;
+      undoToast.classList.remove("visible");
+      render();
+    });
+
+    function render() {
+      const filtered = getFilteredMeasurements();
+      renderLatest();
+      renderStats(filtered);
+      renderCharts(filtered);
+      renderHistory(filtered);
+    }
+
+    function downloadFile(filename, content, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function csvCell(value) {
+      return `"${String(value ?? "").replaceAll('"', '""')}"`;
+    }
+
+    document.querySelector("#csv-button").addEventListener("click", () => {
+      const rows = getFilteredMeasurements();
+      const header = ["Дата и время", "Верхнее давление", "Нижнее давление", "Пульс", "Заметка"];
+      const lines = [
+        header.map(csvCell).join(","),
+        ...rows.map(item => [
+          formatDateTime(item.measuredAt),
+          item.systolic,
+          item.diastolic,
+          item.pulse,
+          item.note || ""
+        ].map(csvCell).join(","))
+      ];
+
+      downloadFile(
+        "dnevnik-davleniya.csv",
+        "\uFEFF" + lines.join("\r\n"),
+        "text/csv;charset=utf-8"
+      );
+    });
+
+    document.querySelector("#pdf-button").addEventListener("click", () => {
+      window.print();
+    });
+
+    document.querySelector("#backup-button").addEventListener("click", () => {
+      const backup = {
+        app: "Дневник давления",
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        measurements
+      };
+
+      downloadFile(
+        "dnevnik-davleniya-backup.json",
+        JSON.stringify(backup, null, 2),
+        "application/json;charset=utf-8"
+      );
+    });
+
+    const importFile = document.querySelector("#import-file");
+
+    document.querySelector("#import-button").addEventListener("click", () => {
+      importFile.click();
+    });
+
+    importFile.addEventListener("change", async () => {
+      const file = importFile.files[0];
+      if (!file) return;
+
+      try {
+        if (file.size > 10 * 1024 * 1024) throw new Error("Файл слишком большой (максимум 10 МБ).");
+        const parsed = JSON.parse(await file.text());
+        const imported = Array.isArray(parsed) ? parsed : parsed?.measurements;
+
+        if (!Array.isArray(imported) || !imported.every(isValidMeasurement)) {
+          throw new Error("Неверный формат резервной копии.");
+        }
+        if (new Set(imported.map(item => item.id)).size !== imported.length) {
+          throw new Error("В резервной копии обнаружены повторяющиеся идентификаторы записей.");
+        }
+
+        const mode = prompt(
+          "Введите 1, чтобы ЗАМЕНИТЬ текущие записи, или 2, чтобы ОБЪЕДИНИТЬ их с резервной копией. Отмена — ничего не менять.",
+          "2"
+        );
+        if (mode !== "1" && mode !== "2") return;
+
+        const oldMeasurements = [...measurements];
+        if (mode === "1") {
+          measurements = imported;
+        } else {
+          const keys = new Set(measurements.map(item => `${item.measuredAt}|${item.systolic}|${item.diastolic}|${item.pulse}|${item.note || ""}`));
+          const additions = imported.filter(item => {
+            const key = `${item.measuredAt}|${item.systolic}|${item.diastolic}|${item.pulse}|${item.note || ""}`;
+            if (keys.has(key)) return false;
+            keys.add(key);
+            return true;
+          });
+          measurements = [...measurements, ...additions];
+        }
+        if (!saveMeasurements(mode === "1")) {
+          measurements = oldMeasurements;
+          throw new Error("Не удалось сохранить импортированные данные. Текущие записи восстановлены.");
+        }
+        if (mode === "1") storageReadFailed = false;
+        render();
+        alert(mode === "1" ? "Данные заменены резервной копией." : "Данные объединены. Повторяющиеся записи не добавлялись.");
+      } catch (error) {
+        alert(error.message || "Не удалось прочитать файл.");
+      } finally {
+        importFile.value = "";
+      }
+    });
+
+    document.querySelector("#reset-button").addEventListener("click", () => {
+      if (!measurements.length) {
+        alert("Сохранённых записей нет.");
+        return;
+      }
+
+      const confirmed = confirm(
+        "Удалить все измерения без возможности восстановления? Чтобы сохранить копию, сначала нажмите «Скачать резервную копию»."
+      );
+
+      if (confirmed) {
+        const oldMeasurements = [...measurements];
+        measurements = [];
+        if (!saveMeasurements()) {
+          measurements = oldMeasurements;
+          alert("Не удалось удалить данные из хранилища. Записи сохранены без изменений.");
+          return;
+        }
+        deletedMeasurement = null;
+        undoToast.classList.remove("visible");
+        render();
+      }
+    });
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      errorMessage.textContent = "";
+      successMessage.textContent = "";
+
+      const systolic = Number(systolicInput.value);
+      const diastolic = Number(diastolicInput.value);
+      const pulse = Number(pulseInput.value);
+      const measuredAt = measuredAtInput.value;
+
+      if (!systolic || !diastolic || !pulse || !measuredAt) {
+        errorMessage.textContent = "Заполните все обязательные поля.";
+        return;
+      }
+      if (systolic <= diastolic) {
+        errorMessage.textContent = "Проверьте значения: верхнее давление должно быть больше нижнего.";
+        return;
+      }
+      if (![systolic, diastolic, pulse].every(value => Number.isInteger(value) && value > 0 && value <= 999)) {
+        errorMessage.textContent = "Введите целые положительные значения не более 999.";
+        return;
+      }
+      if (!Number.isFinite(new Date(measuredAt).getTime())) {
+        errorMessage.textContent = "Проверьте дату и время измерения.";
+        return;
+      }
+
+      const oldMeasurements = [...measurements];
+      const record = {
+        id: editingId || `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        systolic, diastolic, pulse,
+        measuredAt: new Date(measuredAt).toISOString(),
+        note: noteInput.value.trim()
+      };
+
+      if (editingId) {
+        measurements = measurements.map(item => item.id === editingId ? record : item);
+      } else {
+        measurements.push(record);
+      }
+
+      if (!saveMeasurements()) {
+        measurements = oldMeasurements;
+        errorMessage.textContent = "Не удалось сохранить запись. Проверьте свободное место в браузере.";
+        return;
+      }
+
+      const wasEditing = Boolean(editingId);
+      cancelEditing();
+      successMessage.textContent = wasEditing ? "Изменения сохранены." : "Измерение сохранено.";
+      render();
+      setTimeout(() => { successMessage.textContent = ""; }, 3500);
+    });
+
+    function handleFilterChange(event) {
+      const hint = document.querySelector("#filter-hint");
+      if (event && event.target !== periodFilter && event.target.value) {
+        periodFilter.value = "all";
+      }
+      if (dateFromInput.value && dateToInput.value && dateFromInput.value > dateToInput.value) {
+        hint.textContent = "Проверьте даты: начало периода не может быть позже окончания.";
+        hint.style.color = "var(--danger)";
+      } else {
+        hint.textContent = (dateFromInput.value || dateToInput.value)
+          ? "Используется произвольный период по выбранным датам."
+          : "Можно выбрать 7 дней, 30 дней, 3, 6 или 12 месяцев либо весь период. Также можно задать свои даты.";
+        hint.style.color = "var(--muted)";
+      }
+      render();
+    }
+    periodFilter.addEventListener("change", () => {
+      dateFromInput.value = "";
+      dateToInput.value = "";
+      handleFilterChange();
+    });
+    [dateFromInput, dateToInput].forEach(control => control.addEventListener("change", handleFilterChange));
+
+    measuredAtInput.value = localDateTimeValue();
+    render();
+  </script>
+</body>
+</html>
